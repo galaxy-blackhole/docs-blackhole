@@ -16,7 +16,7 @@ that npm already has.
 
 For `2.0.0` and `0.3.0` it means:
 
-- the [25-prompt flow](/guide/flow-and-e2e) completed every step against the published
+- the end-to-end flow completed every step against the published
   packages — Orbit backend, React/Vite/Galaxy UI frontend, memory, security, dashboards,
   exports, summary;
 - the failures that surfaced on the way were diagnosed, fixed, and are listed in the
@@ -25,7 +25,7 @@ For `2.0.0` and `0.3.0` it means:
   build.
 
 It does **not** claim the products are feature-complete; the
-[version matrix](/ecosystem/versions) labels what is stable, alpha, prototype or frozen.
+The bundle catalog labels what is stable, experimental or retired.
 
 ## `1.0.0` and API stability
 

@@ -1,78 +1,38 @@
 # MCP servers
 
-Model Context Protocol servers give the agent specialised tools — a framework's
-knowledge base, a component catalogue, a security review — under the same evidence rules
-as the built-in tools.
+Model Context Protocol servers extend the tool set with processes or services you configure. The
+harness connects to them, lists their tools, and exposes those tools to the model.
 
-## Bundled servers
-
-Two first-party servers are configured by default:
-
-| Name | Command | What it provides |
-| --- | --- | --- |
-| `orbit` | `npx -y @galaxy-stack/orbit-mcp` | Orbit knowledge topics, module scaffolding content, security review |
-| `nebula` | `npx -y @galaxy-stack/nebula-mcp` | Galaxy UI component catalogue, component sources, search |
-
-Skip them with `--no-galaxy-mcp` (useful for a fully offline run or a workspace that
-does not use those frameworks).
-
-## Configuring your own
-
-Servers are declared in the agent config (`~/.galaxy/agent.json`, or `--agent-config`):
-
-```json
-{
-  "mcpServers": [
-    {
-      "name": "linear",
-      "transport": "stdio",
-      "command": "npx",
-      "args": ["-y", "mcp-linear"],
-      "timeoutMs": 60000
-    },
-    {
-      "name": "remote",
-      "transport": "http",
-      "url": "https://mcp.example.com",
-      "auth": "oauth"
-    }
-  ]
-}
-```
-
-Up to 16 servers are accepted. A server that fails to connect is logged as
-`mcp_connect_failed` and does not stop the run; its tools simply do not appear.
-
-## Listing and diagnosing
+## Listing
 
 ```sh
-blackhole mcp                 # connect configured servers and list their tools
-blackhole logs 20 | grep mcp  # connect errors and OAuth events
+blackhole mcp
 ```
 
-Tools from a server arrive namespaced (`mcp_orbit_orbit_knowledge_read`), and the
-model can discover more with `search_tools` instead of guessing names — the CLI keeps
-the tool surface small on purpose so the model is not buried in schemas.
+Connects every configured server and prints the tools each one offers. A server that fails to
+connect is reported rather than silently skipped.
 
-## OAuth for HTTP servers
+## OAuth servers
+
+An HTTP server declared with `auth: oauth` needs a browser round trip before it will answer:
 
 ```sh
-blackhole mcp login remote    # opens the browser, captures the localhost callback
-blackhole mcp logout remote   # forgets the stored tokens
+blackhole mcp login <server>
+blackhole mcp logout <server>
 ```
 
-Tokens are stored in `<state-dir>/mcp-auth.json` with mode 0600 and refreshed
-automatically. The flow never sees them.
+Tokens are stored per server and forgotten by `logout`. Stdio servers do not use this path — they
+authenticate however their own configuration says.
 
-## Working with MCP documentation
+## Where the tools appear
 
-Two rules that keep framework work honest — both learned the hard way:
+MCP tools join the same registry as built-in tools, which means:
 
-1. **Read before you write.** The component catalogue and knowledge topics are the
-   authoritative API reference; the bundled skills say so, and the model is expected to
-   consult them before writing framework code.
-2. **Declarations are readable, source is not.** `read_file` on a specific
-   `package.json`, `README.md` or `*.d.ts` inside `node_modules` is allowed and
-   encouraged when you need the installed API. Grepping the whole dependency tree —
-   through file tools *or* a shell reader — is refused and now answered with an
-   advisory that says which read is allowed.
+- A preset that omits the MCP tool namespace will not see them.
+- Every call goes through the same permission pipeline as a built-in tool.
+- Call and result are logged in pairs like any other tool.
+
+## Source
+
+By default the CLI uses the MCP server copies bundled with the harness. Set `GBH_MCP_SOURCE=npm` to
+resolve them from npm instead, which is useful when you want a newer server than the bundled one.

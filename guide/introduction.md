@@ -1,66 +1,67 @@
-# Introduction
+# What Galaxy Blackhole is
 
-Galaxy Blackhole is an AI coding system built around one uncomfortable question:
-*when the agent says it is done, how do you know?*
+Galaxy Blackhole is an agent harness: a runtime that puts a language model in a loop with tools, a
+durable conversation log, and a set of interfaces on top — a terminal UI, a browser GUI, and a
+desktop app. It is not a single model and not a single chat window. It is the machinery underneath
+them, assembled from plugins you can replace.
 
-Every other answer in this documentation follows from how we answer that one.
+Three pieces ship together:
 
-## The pieces
-
-| Piece | What it is | Where it lives |
+| Piece | npm package | What it is |
 | --- | --- | --- |
-| **`blackhole`** | CLI and terminal UI: one task, a chat session, a flow runner, skills, memory, MCP servers, the web GUI | `@galaxy-stack/blackhole-cli` |
-| **ai-coder-core** | The runtime every host embeds: typed ports, tool effect profiles, context budgeting, checkpoints, the completion gate | `@galaxy-stack/ai-coder-core` |
-| **Web GUI** | `blackhole web` boots a patched agent harness with the Galaxy brand, the PTC tool preset and the delivery journey panel | `galaxy-code/src/web` and `galaxy-code/web` |
-| **VS Code extension** | The same runtime inside your editor | `galaxy-code-vscode` (prototype) |
+| `blackhole` | `@galaxy-stack/blackhole-cli` | The terminal experience: TUI, task runner, flow runner, skills, memory, MCP, and the launcher for the GUI |
+| the harness | `@galaxy-blackhole/blackhole-harness` | The runtime itself — plugin tree, agent loop, session log, tool pipeline, model adapters, web host |
+| the desktop app | `blackhole-desktop` | A native window (Tauri) around the same harness, with its own bundled Node runtime |
 
-## How it decides it is finished
+`blackhole` depends on the harness, so installing the CLI installs both. You never install the
+harness by hand.
 
-An agent run cannot end on the model's word alone. Two things count as **completion
-evidence**:
+## The model is included
 
-- **`validate_project`** — the declared checks of a project (test, typecheck, lint,
-  build), run from the project root the model names.
-- **`review_changes` / `git_operation diff`** — a review of the final diff.
+Blackhole Auto is the default model. It runs on Galaxy Blackhole's own inference and is included
+with the product:
 
-A shell command is not evidence, a dev server is not evidence, and neither is a
-paragraph of prose. When the model claims completion, the host evaluates the evidence
-it actually has and answers with specific issue codes (see
-[evidence and the completion gate](/core/evidence)). That is why the CLI can honestly
-say *"validated: build, test — reviewed: diff"* at the end of a task.
+- **No token metering.** You are not charged per token and there is no token ledger to watch.
+- **No plan tier cap.** There is no credit balance and no monthly token quota that a long session
+  can exhaust.
+- **Large context.** 655,360 tokens of context window and 32,768 output tokens per request, as
+  declared in the shipped configuration.
+- **Reasoning levels.** `off`, `low`, `high` and `max` are selectable per session.
 
-## Design principles
+That default is a starting point, not a cage. The same harness will drive Claude, ChatGPT, Gemini,
+OpenRouter, a self-hosted gateway, or anything speaking the OpenAI, Anthropic or Google protocol —
+see [Add another provider](/models/providers). You can run different providers side by side and
+switch per session.
 
-**1. Evidence is produced by hosts, not asserted by models.**
-Tool results carry an effect profile: only tools whose profile says `validate` or
-`diff_review` can produce that evidence, and the gate reads effects, never summaries.
+## Why it is built as plugins
 
-**2. Invalidation is scoped to what changed.**
-A validation covers the paths it validated. Editing a README or a sibling package does
-not void it; editing inside the validated scope does. Untracked workspace drift still
-voids everything — deliberately.
+Most agent products hard-code a loop and bolt features onto it. Here the loop itself is a plugin,
+and so is the model adapter, the tool registry and the session store. The practical consequences:
 
-**3. Context is a budget, not a hope.**
-The runtime classifies context (mandatory, relevant, flexible), compacts with durable
-checkpoints, and keeps the mutable run state at the *end* of the prompt so provider
-prefix caching keeps working. The measurable result of that last decision: cache hit
-went from 40% to 61% on the same flow.
+- **Swapping a model does not change the tools.** The model adapter is a seam; the tools the model
+  sees do not move when you change providers.
+- **Turning a feature off is a configuration change**, not an uninstall. Bundles are switched from
+  the GUI and take effect on reload.
+- **A third party can add a capability without a fork.** A bundle ships a layer of configuration
+  and the code it mounts; the harness composes it beside what is already there.
 
-**4. Long memory waits for consent.**
-The agent can propose a convention; `blackhole memory confirm` (or the flow harness
-standing in for you) makes it authoritative. Recall reports *drift* — in a live run the
-agent answered with the five remembered conventions and flagged that the API layer had
-not been wired to the database it remembered.
+## The session log is the source of truth
 
-**5. Runs survive reality.**
-Flow runs stream to disk, resume at a step, retry what a network outage or a host
-deadline killed, and write their report even when they die.
+Every conversation is an append-only list of typed events on disk. The messages sent to the model
+are *derived* from that log rather than stored separately alongside it. So:
 
-## What this is not
+- Resuming a session cannot disagree with what the model saw.
+- Forking a session is a copy of a prefix of the log, not a re-serialization of chat history.
+- Export, replay and inspection all read the same records.
 
-- Not a hosted service: it runs on your machine, against a provider you choose.
-- Not a chat wrapper: the interesting part is the runtime contract underneath.
-- Not finished: the ecosystem page lists exactly what is stable, alpha or prototype —
-  we would rather label it than pretend.
+This is why [Sessions and workspaces](/guide/sessions) is worth reading early: understanding the
+log explains most of the product's behaviour.
 
-Next: [install and configure](/guide/getting-started).
+## What this documentation covers
+
+- [Install](/guide/install) — npm package, desktop download, requirements.
+- [Architecture](/guide/architecture) — profiles, bundles, seams, the turn cycle.
+- [CLI](/cli/commands) — every command and flag.
+- [Models](/models/) — Blackhole Auto, adding providers, API keys.
+- [Plugins](/plugins/) — official bundles, the switchboard, Discover, authoring.
+- [Settings](/settings/general) — each row of the settings dialog explained.

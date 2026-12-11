@@ -3,51 +3,51 @@ layout: home
 
 hero:
   name: Galaxy Blackhole
-  text: AI coding you can audit
-  tagline: A CLI and TUI, a shared agent runtime, a web GUI and a delivery journey — every claim backed by evidence produced inside your workspace.
+  text: An agent harness you can take apart
+  tagline: A terminal UI, a browser GUI and a desktop app on one plugin runtime — every capability a swappable component, every turn a session log you can read back.
   image:
     src: /logo.svg
     alt: Galaxy Blackhole
   actions:
     - theme: brand
-      text: Get started
-      link: /guide/getting-started
+      text: Install
+      link: /guide/install
     - theme: alt
-      text: CLI reference
+      text: Architecture
+      link: /guide/architecture
+    - theme: alt
+      text: Command reference
       link: /cli/commands
-    - theme: alt
-      text: Delivery journey
-      link: /web/journey
 
 features:
-  - title: Evidence, not vibes
-    details: Only a project validation or a diff review produces completion evidence. The gate refuses to finish without it, and it is scope-aware so unrelated files cannot void your work.
-  - title: Runs that survive
-    details: Flow runs stream every event to disk, resume at a step, retry what an outage killed, and write their report even when they die.
-  - title: Cheap context
-    details: The mutable run state sits after the stable prefix, so a turn re-bills only its tail — measured 40% to 61% provider cache hit on the same flow.
-  - title: Memory that waits for you
-    details: The agent proposes conventions, you confirm them, and recall reports drift when the code no longer matches what it remembered.
+  - title: One model, no token meter
+    details: Blackhole Auto is included with Galaxy Blackhole and is not billed per token or capped by a plan tier. Point the same harness at Claude, ChatGPT, Gemini or your own gateway whenever you want a different model.
+  - title: Everything is a plugin
+    details: The model adapter, the tool registry, the session store and the agent loop itself are plugins mounted from configuration. Swap a provider without touching the tools the model sees.
+  - title: The log is the product
+    details: Every session is an append-only event log. History is derived from it, not stored beside it, so resume, fork, export and replay all read the same source of truth.
+  - title: Bundles, not lock-in
+    details: A bundle ships a layer of configuration and the code it mounts. Nine ship in the box, each switchable from the GUI, and a third-party one installs from an index you choose.
 ---
 
 ## What ships
 
 <div class="gb-cards">
   <div class="gb-card">
-    <h3><a href="/cli/">blackhole CLI &amp; TUI</a></h3>
-    <p>One task, an interactive terminal UI, a sequential flow runner, skills, memory, MCP servers and the web GUI — <span class="gb-pill">2.0.0</span></p>
+    <h3><a href="/guide/architecture">The harness</a></h3>
+    <p>A Node runtime that assembles a plugin tree from a profile, runs the agent loop over an append-only session log, and exposes everything through a typed service registry.</p>
   </div>
   <div class="gb-card">
-    <h3><a href="/core/">ai-coder-core runtime</a></h3>
-    <p>The engine behind every host: typed ports, tool effect profiles, context budgeting, checkpoints and the deterministic completion gate — <span class="gb-pill">0.3.0</span></p>
+    <h3><a href="/cli/commands">blackhole CLI and TUI</a></h3>
+    <p>One task, an interactive terminal UI, a sequential flow runner, skills, memory, MCP servers and the web GUI.</p>
   </div>
   <div class="gb-card">
-    <h3><a href="/web/">Web GUI &amp; journey</a></h3>
-    <p><code>blackhole web</code> boots a patched harness with the Galaxy brand; the delivery journey drives dev → CI → UAT → approval → prod from one blueprint — <span class="gb-pill">alpha</span></p>
+    <h3><a href="/models/blackhole-auto">Model layer</a></h3>
+    <p>Blackhole Auto out of the box, plus any OpenAI-compatible, Anthropic or Gemini endpoint you add, all behind one provider registry.</p>
   </div>
   <div class="gb-card">
-    <h3><a href="/ecosystem/versions">Ecosystem</a></h3>
-    <p>VS Code extension, retrieval core and the version matrix that pins what this documentation was written against</p>
+    <h3><a href="/plugins/">Plugin system</a></h3>
+    <p>Official and experimental bundles, a switchboard that turns each one on, and a Discover tab for indexes you add yourself.</p>
   </div>
 </div>
 
@@ -55,17 +55,16 @@ features:
 
 ```sh
 npm i -g @galaxy-stack/blackhole-cli
-blackhole chat                       # interactive TUI
+blackhole chat                        # interactive terminal UI
 blackhole run "add a health endpoint" # one task, one final result
-blackhole flow flows/gymflow.json     # a documented sequence of prompts
+blackhole web                         # browser GUI
 ```
 
-The runtime is Node 22.13+ and ESM-only. Bring a model provider (Ollama or any
-OpenAI-compatible endpoint) — see [install and configure](/guide/getting-started).
+The desktop app ships the same harness with a native shell; download it from
+[the releases page](https://github.com/galaxy-blackhole/blackhole-desktop/releases).
 
-## How this documentation is verified
+## Where to read next
 
-The [25-prompt end-to-end flow](/guide/flow-and-e2e) is the release gate: a run only
-counts as verified when every step completes against the published packages. The
-failures that shaped the current release, with their evidence and root causes, live in
-the [failure journal](/reference/failure-journal).
+- [Install](/guide/install) covers both the npm package and the desktop download.
+- [Architecture](/guide/architecture) explains profiles, bundles, capability seams and the session log.
+- [Settings](/settings/general) walks through every switch in the settings dialog, one row at a time.

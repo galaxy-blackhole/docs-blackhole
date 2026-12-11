@@ -8,7 +8,7 @@ const en = {
   lang: 'en',
   title: 'Galaxy Blackhole',
   description:
-    'Galaxy Blackhole: the blackhole CLI and TUI, the ai-coder-core runtime, the web GUI and the delivery journey that ships them.',
+    'Galaxy Blackhole documentation: the agent harness, the blackhole CLI, the model layer, the plugin system and the desktop app.',
 };
 
 const vi = {
@@ -17,75 +17,82 @@ const vi = {
   link: '/vi/',
   title: 'Galaxy Blackhole',
   description:
-    'Galaxy Blackhole: CLI/TUI blackhole, runtime ai-coder-core, web GUI và hành trình giao hàng (delivery journey).',
+    'Tài liệu Galaxy Blackhole: harness agent, CLI blackhole, tầng model, hệ thống plugin và ứng dụng desktop.',
   themeConfig: {
     nav: [
       { text: 'Nhập môn', link: '/vi/guide/introduction' },
       { text: 'CLI', link: '/vi/cli/' },
-      { text: 'Web & hành trình', link: '/vi/web/' },
-      { text: 'Core', link: '/vi/core/' },
-      { text: 'Hệ sinh thái', link: '/vi/ecosystem/versions' },
+      { text: 'Model', link: '/vi/models/' },
+      { text: 'Plugin', link: '/vi/plugins/' },
+      { text: 'Cài đặt', link: '/vi/settings/' },
       { text: 'Tham chiếu', link: '/vi/reference/release-policy' },
     ],
-    sidebar: {
+      sidebar: {
       '/vi/guide/': [
         {
           text: 'Bắt đầu',
           items: [
-            { text: 'Giới thiệu', link: '/vi/guide/introduction' },
-            { text: 'Cài đặt và cấu hình', link: '/vi/guide/getting-started' },
-            { text: 'Tham chiếu cấu hình', link: '/vi/guide/configuration' },
+            { text: 'Galaxy Blackhole là gì', link: '/vi/guide/introduction' },
+            { text: 'Cài đặt', link: '/vi/guide/install' },
+            { text: 'Lần chạy đầu tiên', link: '/vi/guide/first-run' },
+            { text: 'Kiến trúc', link: '/vi/guide/architecture' },
           ],
         },
         {
           text: 'Hằng ngày',
           items: [
-            { text: 'Giao diện dòng lệnh', link: '/vi/guide/tui' },
-            { text: 'Flow và kiểm chứng E2E', link: '/vi/guide/flow-and-e2e' },
+            { text: 'Session và workspace', link: '/vi/guide/sessions' },
+            { text: 'Giao diện terminal', link: '/vi/guide/tui' },
+            { text: 'Skill và bộ nhớ', link: '/vi/guide/skills-memory' },
             { text: 'Xử lý sự cố', link: '/vi/guide/troubleshooting' },
           ],
         },
       ],
       '/vi/cli/': [
         {
-          text: 'Lệnh',
+          text: 'Tham chiếu lệnh',
           items: [
             { text: 'Tổng quan', link: '/vi/cli/' },
-            { text: 'Lệnh và cờ', link: '/vi/cli/commands' },
-            { text: 'Memory', link: '/vi/cli/memory' },
-            { text: 'Skills', link: '/vi/cli/skills' },
+            { text: 'Lệnh blackhole', link: '/vi/cli/commands' },
+            { text: 'Launcher gbh', link: '/vi/cli/launcher' },
+            { text: 'Biến môi trường', link: '/vi/cli/environment' },
             { text: 'MCP server', link: '/vi/cli/mcp' },
-            { text: 'Web GUI', link: '/vi/cli/web' },
           ],
         },
       ],
-      '/vi/web/': [
+      '/vi/models/': [
         {
-          text: 'Web GUI',
+          text: 'Model và provider',
           items: [
-            { text: 'Tổng quan', link: '/vi/web/' },
-            { text: 'Hành trình giao hàng', link: '/vi/web/journey' },
+            { text: 'Model cắm vào hệ thống thế nào', link: '/vi/models/' },
+            { text: 'Blackhole Auto', link: '/vi/models/blackhole-auto' },
+            { text: 'Thêm provider khác', link: '/vi/models/providers' },
+            { text: 'API key', link: '/vi/models/keys' },
           ],
         },
       ],
-      '/vi/core/': [
+      '/vi/plugins/': [
         {
-          text: 'Runtime',
+          text: 'Plugin',
           items: [
-            { text: 'Kiến trúc', link: '/vi/core/' },
-            { text: 'Bằng chứng và completion gate', link: '/vi/core/evidence' },
-            { text: 'Context và caching', link: '/vi/core/context' },
-            { text: 'Tool, guard và advisory', link: '/vi/core/tools' },
+            { text: 'Cách ghép cấu hình', link: '/vi/plugins/' },
+            { text: 'Bundle chính thức', link: '/vi/plugins/bundles' },
+            { text: 'Bảng công tắc bundle', link: '/vi/plugins/switchboard' },
+            { text: 'Cài plugin bên thứ ba', link: '/vi/plugins/discover' },
+            { text: 'Viết plugin', link: '/vi/plugins/authoring' },
           ],
         },
       ],
-      '/vi/ecosystem/': [
+      '/vi/settings/': [
         {
-          text: 'Hệ sinh thái',
+          text: 'Cài đặt',
           items: [
-            { text: 'Bảng phiên bản', link: '/vi/ecosystem/versions' },
-            { text: 'VS Code extension', link: '/vi/ecosystem/vscode' },
-            { text: 'Retrieval core', link: '/vi/ecosystem/retrieval' },
+            { text: 'Tổng quan', link: '/vi/settings/' },
+            { text: 'Chung', link: '/vi/settings/general' },
+            { text: 'Model', link: '/vi/settings/models' },
+            { text: 'Plugin', link: '/vi/settings/plugins' },
+            { text: 'Preset agent', link: '/vi/settings/presets' },
+            { text: 'Thông tin', link: '/vi/settings/about' },
           ],
         },
       ],
@@ -141,9 +148,9 @@ export default defineConfig({
     nav: [
       { text: 'Guide', link: '/guide/introduction' },
       { text: 'CLI', link: '/cli/' },
-      { text: 'Web & journey', link: '/web/' },
-      { text: 'Core', link: '/core/' },
-      { text: 'Ecosystem', link: '/ecosystem/versions' },
+      { text: 'Models', link: '/models/' },
+      { text: 'Plugins', link: '/plugins/' },
+      { text: 'Settings', link: '/settings/' },
       { text: 'Reference', link: '/reference/release-policy' },
     ],
     sidebar: {
@@ -151,16 +158,18 @@ export default defineConfig({
         {
           text: 'Getting started',
           items: [
-            { text: 'Introduction', link: '/guide/introduction' },
-            { text: 'Install and configure', link: '/guide/getting-started' },
-            { text: 'Configuration reference', link: '/guide/configuration' },
+            { text: 'What Galaxy Blackhole is', link: '/guide/introduction' },
+            { text: 'Install', link: '/guide/install' },
+            { text: 'First run', link: '/guide/first-run' },
+            { text: 'Architecture', link: '/guide/architecture' },
           ],
         },
         {
-          text: 'Day to day',
+          text: 'Every day',
           items: [
+            { text: 'Sessions and workspaces', link: '/guide/sessions' },
             { text: 'Terminal UI', link: '/guide/tui' },
-            { text: 'Flow runs and E2E verification', link: '/guide/flow-and-e2e' },
+            { text: 'Skills and memory', link: '/guide/skills-memory' },
             { text: 'Troubleshooting', link: '/guide/troubleshooting' },
           ],
         },
@@ -170,41 +179,46 @@ export default defineConfig({
           text: 'Command reference',
           items: [
             { text: 'Overview', link: '/cli/' },
-            { text: 'Commands and flags', link: '/cli/commands' },
-            { text: 'Memory', link: '/cli/memory' },
-            { text: 'Skills', link: '/cli/skills' },
+            { text: 'blackhole commands', link: '/cli/commands' },
+            { text: 'gbh launcher', link: '/cli/launcher' },
+            { text: 'Environment variables', link: '/cli/environment' },
             { text: 'MCP servers', link: '/cli/mcp' },
-            { text: 'Web GUI', link: '/cli/web' },
           ],
         },
       ],
-      '/web/': [
+      '/models/': [
         {
-          text: 'Web GUI',
+          text: 'Models and providers',
           items: [
-            { text: 'Overview', link: '/web/' },
-            { text: 'Delivery journey', link: '/web/journey' },
+            { text: 'How models plug in', link: '/models/' },
+            { text: 'Blackhole Auto', link: '/models/blackhole-auto' },
+            { text: 'Add another provider', link: '/models/providers' },
+            { text: 'API keys', link: '/models/keys' },
           ],
         },
       ],
-      '/core/': [
+      '/plugins/': [
         {
-          text: 'Runtime',
+          text: 'Plugins',
           items: [
-            { text: 'Architecture', link: '/core/' },
-            { text: 'Evidence and the completion gate', link: '/core/evidence' },
-            { text: 'Context, budgets and caching', link: '/core/context' },
-            { text: 'Tools, guards and advisories', link: '/core/tools' },
+            { text: 'How composition works', link: '/plugins/' },
+            { text: 'Official bundles', link: '/plugins/bundles' },
+            { text: 'The bundle switchboard', link: '/plugins/switchboard' },
+            { text: 'Install third-party plugins', link: '/plugins/discover' },
+            { text: 'Write a plugin', link: '/plugins/authoring' },
           ],
         },
       ],
-      '/ecosystem/': [
+      '/settings/': [
         {
-          text: 'Ecosystem',
+          text: 'Settings',
           items: [
-            { text: 'Version matrix', link: '/ecosystem/versions' },
-            { text: 'VS Code extension', link: '/ecosystem/vscode' },
-            { text: 'Retrieval core', link: '/ecosystem/retrieval' },
+            { text: 'Overview', link: '/settings/' },
+            { text: 'General', link: '/settings/general' },
+            { text: 'Models', link: '/settings/models' },
+            { text: 'Plugins', link: '/settings/plugins' },
+            { text: 'Agent presets', link: '/settings/presets' },
+            { text: 'About', link: '/settings/about' },
           ],
         },
       ],

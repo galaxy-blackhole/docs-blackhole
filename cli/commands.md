@@ -1,96 +1,140 @@
-# Commands and flags
+# blackhole commands
 
-## `blackhole chat`
+### `chat`
 
-Interactive TUI. See the [terminal UI tour](/guide/tui).
-
-## `blackhole run "task"`
-
-One task, one final result. The runtime inspects, edits, validates and reviews, then
-answers with the evidence it produced.
-
-```sh
-blackhole run "add a GET /health endpoint and a test for it"
-blackhole run "…" --json | jq '.state, .validation'
-blackhole run "…" --max-turns 80 --run-minutes 30
-blackhole run "…" --allow-tool workspace.write --allow-tool project.validate
-```
-
-`--json` prints one result object: `state`, `content`, `validation`, `writes`,
-`checkpoint`, `error`. It is the intended interface for scripts and CI.
-
-## `blackhole flow <file.json>`
-
-Sequential prompts in one session and workspace, with per-step logs, expectations and a
-final report. See [flow runs and E2E verification](/guide/flow-and-e2e).
-
-```sh
-blackhole flow flows/gymflow.json --workspace /tmp/e2e/ws --state-dir /tmp/e2e/state --flow-out /tmp/e2e/out
-blackhole flow flows/gymflow.json --flow-from s09-security --flow-until s10-api-key --run-minutes 90
-```
+The default command. Boots a harness host on a loopback port, exchanges a token, and drives a
+terminal UI over it.
 
 | Flag | Effect |
 | --- | --- |
-| `--flow-out <dir>` | Where `step-*.ndjson`, `progress.log` and `flow-report.json` go |
-| `--flow-from <step-id>` | Start at this step (earlier steps are recorded as skipped) |
-| `--flow-until <step-id>` | Stop after this step |
-| `--flow-step-retries <n>` | Retry a step killed by a transport outage or the host deadline (default 1) |
-| `--flow-stop-on-error` | Stop at the first step that fails or misses an expectation |
+| `--once "<text>"` | Run one turn, print prompt, answer and log, then exit |
+| `--continue` | Resume the newest session in this workspace |
+| `--session <id>` | Resume a specific session |
+| `--harness-profile <name>` | Which harness profile to boot (default `blackhole`) |
+| `--approval full\|balanced` | `full` never prompts; `balanced` asks before risky tools |
+| `--tools-mode native\|ptc\|both` | How the model calls tools |
+| `--thinking <level>` | `auto`, `off`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max` — availability depends on the model |
+| `--profile coding\|assistant\|research` | The agent's operating assumptions |
+| `--allow-tool <id>` | Permit one tool by canonical id; repeatable |
+| `--research` | Enable web search and fetch |
 
-## `blackhole web [options]`
+Without `--once`, a TTY is required.
 
-| Command / flag | Effect |
+### `run "task"`
+
+One task, one final result. The same flag set as `chat`, plus:
+
+| Flag | Default | Effect |
+| --- | --- | --- |
+| `--json` | off | Write a single machine-readable result |
+| `--max-turns <n>` | 48 | Model turns allowed in one run, 1–10000 |
+| `--run-minutes <n>` | 15 | Wall-clock deadline, 1–1440; bounds every tool call |
+
+### `flow <file.json>`
+
+Run a sequence of prompts in one session, logging each step.
+
+| Flag | Effect |
 | --- | --- |
-| `blackhole web` | Boot the GUI (default port `3090`, opens a browser) |
-| `blackhole web doctor [--json]` | Check the harness runtime, bundled patches and the Galaxy key |
-| `blackhole web config` | Print resolved paths |
-| `--port <n>` `--host <h>` | Bind address |
-| `--profile <name>` `--home <dir>` | Harness profile and home (default isolated) |
-| `--model <id>` `--preset <name>` | Default model and agent preset (`ptc`) |
-| `--patch <file>` | Extra overlay patch (repeatable) |
-| `--no-brand` `--no-open` `--dry-run` `--json` | Brand overlay off, no browser, resolve only, machine output |
+| `--flow-from <step>` | Resume at a step, same session and workspace |
+| `--flow-until <step>` | Stop after a step |
+| `--flow-step-retries <n>` | Extra attempts for a step killed by transport failure, 0–10, default 1 |
+| `--flow-stop-on-error` | Halt instead of continuing |
+| `--flow-out <dir>` | Where to write per-step output |
 
-Details: [web GUI](/cli/web).
+### `web`
 
-## `blackhole memory …`
+Open the browser GUI.
 
-| Command | Effect |
+| Flag | Effect |
 | --- | --- |
-| `memory search <query>` | Recall confirmed notes (candidates only with `--include-candidates`) |
-| `memory list` | List notes, including candidates |
-| `memory remember <key> <text>` | Store a **user-confirmed** note |
-| `memory confirm <key>` | Promote the current candidate revision to confirmed |
-| `memory history <key>` | Revisions and provenance |
-| `memory forget <key>` | Delete every revision of a key |
-| `memory consolidate` | Prune superseded revisions and orphan vectors |
-| `memory import-quasar <path>` | Import a Galaxy desktop (Quasar) memory database |
+| `--port <p>` | Default 55906; `GBH_WEB_PORT` also sets it |
+| `--host <h>` | Bind address |
+| `--no-open` | Do not launch a browser |
+| `--verbose` | More startup detail |
+| `--profile <name>` | Harness profile, default `web` |
+| `--patch <file>` | Extra overlay, repeatable |
+| `--fix` | Repair the profile before booting |
+| `--dry-run` | Print what would happen |
 
-Details: [memory](/cli/memory).
+### `harness`
 
-## `blackhole skills …`
-
-| Command | Effect |
+| Subcommand | Effect |
 | --- | --- |
-| `skills`, `skills show <id>` | List installed skills, or inspect one |
-| `skills search <query>` | Search the configured index |
-| `skills install <id>` [`--skill-version <range>`] | Install from the marketplace |
-| `skills update` | Update installed skills to the newest satisfying version |
-| `skills remove <id>` | Uninstall |
+| `install` | Install a harness to `~/.galaxy/harness/blackhole-harness`. Order: `--from`, then the published npm package, then `git clone`, then the branch archive. Reports success only when the engine entry exists |
+| `status` | Print harness in use, its source, version, node/bun, and whether the runtime is present |
+| `remove` | Delete `~/.galaxy/harness` after confirmation (`--yes` skips) |
 
-Details: [skills](/cli/skills).
+`install` flags: `--force`, `--dir <path>`, `--from <npm|zip-url|git-repo>`, `--no-deps`.
 
-## `blackhole mcp …`
+### `skills`
 
-| Command | Effect |
+| Subcommand | Effect |
 | --- | --- |
-| `mcp` | Connect configured servers and list their tools |
-| `mcp login <server>` | Browser OAuth for a server declared with `"auth": "oauth"` |
-| `mcp logout <server>` | Forget stored tokens |
+| `list` (default) | Discover available skills |
+| `show <id>` | Inspect one skill |
+| `installed` | List installed skills |
+| `search <query>` | Search a configured index |
+| `install <id>` | Install, optionally `--skill-version <range>` |
+| `update` | Update installed skills |
+| `remove <id>` | Uninstall one |
 
-Details: [MCP servers](/cli/mcp).
+Index flags: `--skills-index`, `--skills-dir`, `--skills-public-key`.
 
-## `blackhole sessions` and `blackhole logs [n]`
+### `memory`
 
-`sessions` lists conversation sessions with their ids (use them with `--session`);
-`logs` prints the newest runtime log entries, which is the first thing to capture for a
-bug report.
+| Subcommand | Effect |
+| --- | --- |
+| `list` | Notes, candidates included |
+| `search <query>` | Recall confirmed notes |
+| `remember <key> <text>` | Store a user-confirmed note |
+| `confirm <key>` | Promote the current candidate |
+| `history <key>` | Revisions and provenance |
+| `forget <key>` | Delete every revision of a key |
+| `consolidate` | Prune superseded revisions and orphan vectors |
+| `import-quasar <db>` | Import from another store |
+
+### `mcp`
+
+`mcp` connects the configured servers and lists their tools. `mcp login <server>` and
+`mcp logout <server>` manage OAuth tokens for servers declared with `auth: oauth` over HTTP.
+
+### `sessions` / `logs [n]`
+
+`sessions` lists sessions for the current workspace. `logs` prints the last *n* runtime log entries,
+default 20, clamped 1–200.
+
+### `setup`
+
+Prompt for the API key and store it under `GBH_GALAXY_API_KEY`. `--reset` replaces an existing key;
+`--no-input` refuses to prompt and exits 3 when no key is available.
+
+### `config`
+
+| Subcommand | Effect |
+| --- | --- |
+| `doctor` (default) | Inspect the shared credential document |
+| `migrate` | Migrate it, with `--dry-run` and `--force` |
+| `path` | Print the path in use |
+
+### `doctor`, `migrate`, `update`
+
+`doctor` checks the key and the endpoint. `migrate` copies `sessions/`, `storages/` and
+`attachments/` from an older home (`--from`, default `~/.galaxy/gbh`) to the app home. `update`
+updates the harness dependency, then the CLI from npm.
+
+## Global flags
+
+| Flag | Effect |
+| --- | --- |
+| `--workspace <dir>` | Work in a directory without cd-ing |
+| `--state-dir <dir>` | Keep state outside the workspace; must be outside |
+| `--session <id>` | Target a specific session |
+| `--agent-config <json>` | Inline agent configuration |
+| `--embedding-model`, `--embedding-base-url` | Semantic memory endpoint |
+| `--system-prompt-in-history` / `--no-...` | Force the system prompt into history on or off |
+
+## Not a blackhole command
+
+`blackhole plugin` does not exist — the CLI reports an unknown command. Plugin management is
+`gbh plugin --profile <name> …`, described in [gbh launcher](/cli/launcher).
