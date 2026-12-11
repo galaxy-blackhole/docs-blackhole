@@ -52,13 +52,12 @@ profile's own package manager.
       "versions": [
         {
           "version": "0.1.0",
-          "publishTimestamp": 1796585447960,
-          "source": { "type": "npm" },
-          "engines": { "dsh": ">=0.2.0 <0.3.0" }
+          "publishTimestamp": 1796585447,
+          "source": { "type": "npm" }
         },
         {
           "version": "0.2.0",
-          "publishTimestamp": 1796595447960,
+          "publishTimestamp": 1796595447,
           "source": { "type": "git", "url": "https://github.com/me/plugin", "commit": "0123456789abcdef0123456789abcdef01234567" }
         }
       ]
@@ -72,7 +71,6 @@ profile's own package manager.
 | `format` | Must be `1` |
 | `title`, `metadata` | Localised text; `metadata` carries categories, labels and sort keys |
 | `versions[].source` | `{ "type": "npm", "registry"? }` or `{ "type": "git", "url", "commit", "path"? }` |
-| `versions[].engines.dsh` | Compatibility range the installer checks before downloading |
 | Icons | Inline `data:` URIs, or URLs relative to the index URL |
 
 Resolved install specs: npm becomes `name@version`; git becomes

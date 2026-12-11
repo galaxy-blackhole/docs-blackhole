@@ -51,13 +51,12 @@ trình quản lý package của profile.
       "versions": [
         {
           "version": "0.1.0",
-          "publishTimestamp": 1796585447960,
-          "source": { "type": "npm" },
-          "engines": { "dsh": ">=0.2.0 <0.3.0" }
+          "publishTimestamp": 1796585447,
+          "source": { "type": "npm" }
         },
         {
           "version": "0.2.0",
-          "publishTimestamp": 1796595447960,
+          "publishTimestamp": 1796595447,
           "source": { "type": "git", "url": "https://github.com/me/plugin", "commit": "0123456789abcdef0123456789abcdef01234567" }
         }
       ]
@@ -71,15 +70,10 @@ trình quản lý package của profile.
 | `format` | Phải là `1` |
 | `title`, `metadata` | Văn bản đã bản địa hoá; `metadata` mang category, nhãn và khoá sắp xếp |
 | `versions[].source` | `{ "type": "npm", "registry"? }` hoặc `{ "type": "git", "url", "commit", "path"? }` |
-| `versions[].engines.dsh` | Khoảng tương thích mà bộ cài kiểm tra trước khi tải về |
 | Icon | URI `data:` nội tuyến, hoặc URL tương đối so với URL của chỉ mục |
 
 Spec cài đặt sau khi phân giải: npm thành `name@version`; git thành
 `git+<url>.git#<40-hex commit>`, thêm `&path:/<dir>` khi package nằm trong thư mục con.
-
-::: warning Tên khoá `dsh` là cố định
-Bộ kiểm tra chỉ chấp nhận khoá `dsh` trong `engines`. Đây là tên trường trong schema chứ không phải tên thương hiệu; đổi thành tên khác thì `index.json` sẽ bị từ chối.
-:::
 
 ## Khám phá không giống gợi ý plugin
 
