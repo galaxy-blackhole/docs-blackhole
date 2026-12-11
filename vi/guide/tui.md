@@ -1,64 +1,45 @@
-# Giao diện dòng lệnh (TUI)
+# Giao diện terminal
 
-Chạy `blackhole` không kèm lệnh để mở TUI.
+`blackhole chat` mở một session tương tác ngay tại thư mục hiện tại.
+
+![The chat surface with the composer, model selector and sidebar](/shots/chat-main.png)
 
 ## Phím tắt
 
-| Phím | Tác dụng |
+| Phím | Hành động |
 | --- | --- |
-| `Enter` | Gửi prompt |
-| `Esc` | Dừng lượt đang chạy (run kết thúc là *cancelled*, không phải *failed*) |
-| `Ctrl+C` | Thoát CLI |
-| `Ctrl+P` | Chọn model cho lượt kế tiếp |
-| `Ctrl+T` | Đổi nhanh mức suy luận |
-| `Ctrl+L` | Ẩn/hiện nội dung thinking trong transcript |
-| `Ctrl+O` | Mở/đóng chi tiết lời gọi tool |
-| `Ctrl+S` | Mở skills và marketplace |
-| `Ctrl+G` | Về cuối transcript |
-| `PgUp` / `PgDn` | Cuộn transcript |
-| `y` / `n` | Trả lời câu hỏi xin quyền dùng tool (khi `--approval balanced`) |
+| Enter | Gửi; xếp hàng chờ hoặc điều hướng tuỳ theo cài đặt |
+| Esc | Huỷ lượt đang chạy |
+| Ctrl+C | Thoát |
+| y / n | Trả lời prompt xin quyền của tool |
+| `/` | Menu lệnh trong ô soạn thảo |
 
-## Lệnh dấu sổ
+`/help` liệt kê toàn bộ phím tắt và lệnh slash.
 
-Gõ `/` trong ô nhập để mở menu:
+## Header và `/session`
 
-| Lệnh | Việc |
-| --- | --- |
-| `/help` | Phím tắt và danh sách lệnh |
-| `/model` | Chọn model cho lượt kế tiếp |
-| `/effort` | Chọn mức suy luận |
-| `/thinking` | Ẩn/hiện thinking |
-| `/tools` | Ẩn/hiện chi tiết tool |
-| `/skills` | Skills và marketplace |
-| `/diff` | Xem diff gần nhất toàn màn hình (`↑`/`↓`, `PgUp`/`PgDn` cuộn, `Esc` đóng) |
-| `/session` | Thông tin phiên, workspace, provider và log |
-| `/clear` | Xoá transcript (lịch sử phiên vẫn lưu trên đĩa) |
-| `/quit` | Thoát |
+Header lúc khởi động nêu tên provider và model mà nó đã phân giải, cùng session mà nó đã mở.
+`/session` in lại đúng những thông tin đó ngay giữa cuộc hội thoại — cách nhanh nhất để xác nhận model
+nào đang thực sự phục vụ bạn sau một lần chỉnh sửa.
 
-## Đọc transcript
+## Quyền
 
-- Mỗi dòng có tiền tố vai trò: prompt của bạn, trợ lý, lời gọi tool, kết quả tool, lần
-  gate từ chối hoàn thành, hoặc chuyển trạng thái.
-- Từ ba lời gọi tool liên tiếp trở lên được gộp thành một dòng
-  `⚙ N lần gọi công cụ · ✔ …`; `Ctrl+O` để mở.
-- Diff được tô màu (thêm/bớt) trong một số dòng giới hạn; `/diff` xem toàn bộ patch.
-- Khi gate từ chối hoàn thành, mã lỗi hiện **ngay trong transcript** để bạn thấy lý do,
-  chứ không nằm im trong log.
-- Cuối mỗi lượt có footer: thương hiệu provider, model, mức suy luận, token, thời gian.
+Với `--approval balanced`, các tool rủi ro sẽ dừng lại và hỏi. `y` cho phép một lần, `n` từ chối. Với
+`--approval full` thì không có gì hỏi nữa — chỉ hợp lý khi bạn tin tưởng working tree của mình.
 
-## Ô soạn thảo (composer)
+Trong một lần chạy phi tương tác, mọi quyền phải được cấp trước bằng `--allow-tool`; không có ai để mà
+hỏi.
 
-- Con trỏ terminal gốc được đặt đúng chỗ để preedit của IME (gõ tiếng Việt) hiện ngay trong
-  ô nhập.
-- Prompt dài sẽ xuống dòng thay vì cuộn mất phần header; panel trợ giúp được cắt theo chiều
-  cao viewport nên tiêu đề của nó không bao giờ bị che.
-- Chỉ mục file trong workspace hoàn tất đường dẫn, nên bạn tham chiếu một file mà không cần
-  rời ô soạn thảo.
+## Chế độ một phát
 
-## Ghi log trong lúc làm việc
+```sh
+blackhole chat --once "summarise this repo"
+blackhole run "add a health endpoint" --json
+```
 
-TUI ghi cùng loại JSON lines như mọi lệnh khác — chuyển trạng thái run, lỗi tool kèm
-stack, retry model, lỗi MCP — vào `<state-dir>/logs/cli-<ngày>.ndjson`.
-`blackhole logs [n]` in các dòng mới nhất; đây là thứ nên gửi kèm khi báo lỗi.
+`run` là dạng hướng cho máy: một tác vụ, một kết quả cuối, `--json` để nhận về một object duy nhất.
 
-Tiếp theo: [flow và kiểm chứng end-to-end](/vi/guide/flow-and-e2e).
+## Bản ghi phiên
+
+Mỗi phiên chat ghi `harness-<stamp>.log` và `chat-<stamp>.log` vào thư mục state, nên một session có thể
+được dựng lại sau khi terminal đã đóng. `blackhole logs [n]` đọc runtime log.

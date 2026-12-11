@@ -1,74 +1,38 @@
 # MCP server
 
-Model Context Protocol cho agent thêm tool chuyên dụng — knowledge base của framework, catalog
-component, review bảo mật — dưới **cùng luật bằng chứng** như tool built-in.
+Các server Model Context Protocol mở rộng bộ tool bằng những tiến trình hoặc dịch vụ do bạn cấu
+hình. Harness kết nối tới chúng, liệt kê tool của chúng, và đưa những tool đó cho model.
 
-## Server đi kèm
-
-Hai server first-party được cấu hình mặc định:
-
-| Tên | Lệnh | Cung cấp |
-| --- | --- | --- |
-| `orbit` | `npx -y @galaxy-stack/orbit-mcp` | Knowledge topic của Orbit, nội dung scaffold module, review bảo mật |
-| `nebula` | `npx -y @galaxy-stack/nebula-mcp` | Catalog component Galaxy UI, source component, tìm kiếm |
-
-Bỏ qua bằng `--no-galaxy-mcp` (hữu ích cho run offline hoàn toàn hoặc workspace không dùng hai
-framework này).
-
-## Cấu hình server riêng
-
-Server được khai báo trong agent config (`~/.galaxy/agent.json`, hoặc `--agent-config`):
-
-```json
-{
-  "mcpServers": [
-    {
-      "name": "linear",
-      "transport": "stdio",
-      "command": "npx",
-      "args": ["-y", "mcp-linear"],
-      "timeoutMs": 60000
-    },
-    {
-      "name": "remote",
-      "transport": "http",
-      "url": "https://mcp.example.com",
-      "auth": "oauth"
-    }
-  ]
-}
-```
-
-Tối đa 16 server. Server không kết nối được sẽ được ghi log `mcp_connect_failed` và **không**
-làm run dừng; chỉ là tool của nó không xuất hiện.
-
-## Liệt kê và chẩn đoán
+## Liệt kê
 
 ```sh
-blackhole mcp                 # kết nối server đã cấu hình và liệt kê tool
-blackhole logs 20 | grep mcp  # lỗi kết nối và sự kiện OAuth
+blackhole mcp
 ```
 
-Tool từ server được đặt tên theo namespace (`mcp_orbit_orbit_knowledge_read`), và model có thể
-tìm thêm bằng `search_tools` thay vì đoán tên — CLI cố ý giữ bề mặt tool nhỏ để model không bị
-ngập trong schema.
+Kết nối mọi server đã cấu hình và in ra các tool mà mỗi server cung cấp. Server kết nối thất bại sẽ
+được báo lên chứ không bị bỏ qua trong im lặng.
 
-## OAuth cho server HTTP
+## Server OAuth
+
+Một server HTTP khai báo `auth: oauth` cần một vòng qua trình duyệt trước khi chịu trả lời:
 
 ```sh
-blackhole mcp login remote    # mở trình duyệt, bắt callback localhost
-blackhole mcp logout remote   # quên token đã lưu
+blackhole mcp login <server>
+blackhole mcp logout <server>
 ```
 
-Token lưu ở `<state-dir>/mcp-auth.json` mode 0600 và tự refresh. Flow không bao giờ thấy chúng.
+Token được lưu theo từng server và bị quên đi khi `logout`. Server stdio không dùng đường này —
+chúng xác thực theo đúng cách cấu hình riêng của chúng nói.
 
-## Làm việc với tài liệu MCP
+## Tool xuất hiện ở đâu
 
-Hai luật giữ cho công việc framework trung thực — cả hai đều học từ lỗi thật:
+Tool MCP vào cùng registry với các tool tích hợp sẵn, nghĩa là:
 
-1. **Đọc trước khi viết.** Catalog component và knowledge topic là tham chiếu API có thẩm
-   quyền; skill đi kèm nói rõ điều đó, và model phải tra trước khi viết code framework.
-2. **Khai báo thì đọc được, source thì không.** `read_file` trên đúng một `package.json`,
-   `README.md` hoặc `*.d.ts` trong `node_modules` là **được phép** và được khuyến khích khi cần
-   API của version đã cài. Grep cả cây dependency — bằng file tool *hoặc* bằng trình đọc shell —
-   bị từ chối và nay được trả lời kèm advisory nói rõ cách đọc nào hợp lệ.
+- Một preset bỏ qua namespace tool MCP sẽ không thấy chúng.
+- Mọi lời gọi đều đi qua cùng pipeline phân quyền như một tool tích hợp sẵn.
+- Lời gọi và kết quả được ghi log theo cặp như bất kỳ tool nào khác.
+
+## Nguồn
+
+Mặc định CLI dùng các bản MCP server đóng gói kèm harness. Đặt `GBH_MCP_SOURCE=npm` để phân giải
+chúng từ npm thay vào đó — hữu ích khi bạn muốn một server mới hơn bản đóng gói kèm.

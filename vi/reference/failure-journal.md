@@ -1,99 +1,100 @@
 # Nhật ký lỗi
 
-Những lỗi dưới đây là lý do bản release hiện tại hành xử theo cách nó đang hành xử. Mỗi lỗi
-được tìm ra bằng cách chạy flow end-to-end, chẩn đoán từ log thay vì từ trực giác, và sửa kèm
-một regression test. Bản đầy đủ — bằng tiếng Việt, kèm trích đoạn log thô — nằm ở
+Những lỗi dưới đây là lý do bản phát hành hiện tại hành xử đúng như nó đang hành xử. Mỗi lỗi đều được
+tìm ra bằng cách chạy luồng end-to-end, chẩn đoán từ log chứ không phải từ phỏng đoán, rồi sửa kèm một
+bài test hồi quy. Bản đầy đủ — bằng tiếng Việt, kèm trích log thô — nằm ở
 [`galaxy-code/docs/TEST_FAILURE_ANALYSIS.md`](https://github.com/galaxy-blackhole/galaxy-code/blob/main/docs/TEST_FAILURE_ANALYSIS.md).
 
-## 1. Agent tốn một bước chỉ để chứng minh dev server chạy được
+## 1. Agent tiêu một step chỉ để chứng minh dev server chạy được
 
-**Hiện tượng** — một bước scaffold không bao giờ kết thúc: hơn mười hai lần gọi `vite`/`bun run dev`,
-dò port, `lsof`, `ps`, và các tệp probe được ghi vào workspace rồi lại được dọn đi.
+**Triệu chứng** — một step scaffold không bao giờ kết thúc: hơn mười hai lần gọi `vite`/`bun run dev`,
+dò cổng, `lsof`, `ps`, và những tệp probe viết vào workspace rồi lại dọn đi.
 
-**Nguyên nhân gốc** — một *skill* bảo vậy. Checklist Orbit ghi *“App boots: `bun run dev` shows no
-startup errors”*. Một cảnh báo thêm vào system prompt không thay đổi được gì; sửa skill thì có.
+**Nguyên nhân gốc** — một *skill* bảo thế. Checklist của Orbit ghi rằng *"App boots: `bun run dev`
+shows no startup errors"*. Thêm một cảnh báo vào system prompt không thay đổi được gì; sửa skill thì
+được.
 
-**Cách sửa** — checklist giờ trỏ tới `validate_project`; cả hai skill đi kèm đều có thêm một mục
-verification; `run_command` trả advisory với những lệnh giống server.
+**Cách sửa** — checklist giờ trỏ tới `validate_project`; cả hai skill đóng gói sẵn được thêm một mục
+kiểm chứng; `run_command` trả lời những lệnh dạng khởi động server kèm một lưu ý.
 
-**Kết quả** — bước 1 từ chỗ không bao giờ hoàn tất thành hoàn tất trong 65 lời gọi tool.
+**Kết quả** — step 1 từ chỗ không bao giờ xong chuyển sang xong trong 65 lần gọi tool.
 
-## 2. Một lời gọi tool fail vì timeout vượt trần
+## 2. Một lần gọi tool thất bại vì timeout vượt giới hạn của nó
 
-**Hiện tượng** — `run_command` với `timeoutMs` trên 600 000 trả về `INVALID_TOOL_ARGUMENTS`;
-lệnh không bao giờ chạy và một lượt của model bị mất.
+**Triệu chứng** — `run_command` với `timeoutMs` lớn hơn 600 000 trả về
+`INVALID_TOOL_ARGUMENTS`; lệnh không hề chạy và một lượt của model bị mất.
 
-**Cách sửa** — giá trị vượt maximum của schema bị clamp về trần và việc điều chỉnh được báo
-trong kết quả. Giá trị dưới minimum, hoặc sai kiểu, vẫn fail.
+**Cách sửa** — giá trị vượt mức tối đa của schema bị kẹp về đúng giới hạn và việc điều chỉnh được báo
+lại trong kết quả. Giá trị dưới mức tối thiểu, hoặc sai kiểu, vẫn thất bại.
 
-## 3. Một lần sửa README vô hiệu hoá mọi validation
+## 3. Sửa một README làm vô hiệu mọi lần validate
 
-**Hiện tượng** — gate từ chối hoàn thành với `WORKSPACE_EVIDENCE_STALE` cho các validation của
-những package không ai đụng tới.
+**Triệu chứng** — cổng chặn không cho hoàn thành với `WORKSPACE_EVIDENCE_STALE` cho những lần
+validate các package mà không ai đụng tới.
 
-**Nguyên nhân gốc** — việc kiểm tra độ cũ so sánh một fingerprint duy nhất cho toàn workspace, và
-mọi `project.validate` đều được ghi với `scope: workspace` kể cả khi nó chạy trong một subproject.
+**Nguyên nhân gốc** — việc xét cũ/mới so một dấu vân tay duy nhất cho toàn workspace, và mọi lần
+`project.validate` đều được ghi với `scope: workspace` kể cả khi nó chạy trong một dự án con.
 
-**Cách sửa** — độ cũ của validation được giới hạn theo đúng những đường dẫn mà validation đã bao
-phủ; ghi tài liệu và đường dẫn đã xoá được miễn; drift ngoài luồng vẫn vô hiệu hoá mọi thứ. Một
-ngày chạy đã từng chứa hai mươi mốt lần buộc phải validate lại.
+**Cách sửa** — việc xét cũ/mới của validate giờ giới hạn theo những đường dẫn mà lần validate đó bao
+phủ; ghi tài liệu và đường dẫn bị xoá được miễn trừ; thay đổi chưa track vẫn làm mọi thứ thành cũ. Một
+ngày chạy trước đó từng có hai mươi mốt lần validate lại bị ép buộc.
 
-## 4. Một run fail sau khi công việc đã xong
+## 4. Một lần chạy thất bại sau khi đã làm xong việc
 
-**Hiện tượng** — `AI Coder reached maxTurns=48` ngay sau khi kết quả tool cuối cùng nói
-“Project validation passed”, với mười một validation đã được ghi.
+**Triệu chứng** — `AI Coder reached maxTurns=48` xuất hiện ngay sau khi kết quả tool cuối cùng báo
+"Project validation passed", với mười một lần validate đã được ghi.
 
-**Cách sửa** — chạm ngân sách lượt thì được cấp một lượt finalization không tool; gate quyết định
-dựa trên bằng chứng đang có. CLI cũng phơi ra `--max-turns` và `--run-minutes`, những giới hạn
-trước đây vô hình.
+**Cách sửa** — chạm trần số lượt sẽ được cấp thêm một lượt hoàn tất không dùng tool; cổng quyết định
+dựa trên bằng chứng đang có. CLI cũng lộ ra `--max-turns` và `--run-minutes`, trước đó là những
+giới hạn vô hình.
 
-## 5. Cache hit của provider sụp xuống 40%
+## 5. Tỉ lệ cache hit của provider tụt còn 40%
 
-**Hiện tượng** — 1,4M input token bị tính phí lại trong một run; mức tái sử dụng cache kẹt ở
-~10,7k token trong khi context vượt quá 60k.
+**Triệu chứng** — 1,4 triệu token đầu vào bị tính tiền lại xuyên suốt một lần chạy; phần cache dùng lại
+bị ghim ở khoảng 10,7k token trong khi ngữ cảnh phình lên quá 60k.
 
-**Nguyên nhân gốc** — trạng thái run thay đổi được là thứ đầu tiên thay đổi ở 38 trong 40 lượt,
-và nó nằm gần đầu request.
+**Nguyên nhân gốc** — state thay đổi của lần chạy là thứ đầu tiên bị đổi ở 38 trên 40 lượt, và nó nằm
+gần đầu request.
 
-**Cách sửa** — khối đó được dời xuống sau prefix ổn định; fingerprint theo từng item mỗi lượt
-được thêm vào để lần thoái hoá sau có thể được chỉ tên từ log. Đo được: 40% → 61%.
+**Cách sửa** — khối đó được chuyển ra sau phần tiền tố ổn định; thêm dấu vân tay theo từng item mỗi
+lượt để lần hồi quy sau còn gọi được tên từ log. Đo được: 40% → 61%.
 
-## 6. Gate đòi validation cho một tệp đã bị xoá
+## 6. Cổng đòi validate một tệp đã bị xoá
 
-**Hiện tượng** — một file nháp được ghi rồi xoá trong cùng một bước vẫn sinh ra các item
+**Triệu chứng** — một tệp probe tạm viết rồi xoá ngay trong cùng một step vẫn sinh ra các mục
 `WRITE_NOT_VALIDATED`, buộc phải validate lại một cách vô nghĩa.
 
-**Cách sửa** — một đường dẫn có trạng thái cuối là bị xoá thì không cần validation.
+**Cách sửa** — một đường dẫn mà trạng thái cuối cùng là bị xoá thì không cần validate.
 
-## 7. Những run ba tiếng chết vì hạ tầng
+## 7. Những lần chạy ba tiếng chết vì hạ tầng
 
-**Hiện tượng** — một sự cố DNS (`ENOTFOUND`) giết một run ở bước 6; một bước security chạm
-deadline của host ở lượt 73 trong khi các sửa đổi vẫn đang được ghi; một sự cố khác làm cạn ba
-lần retry của bước *kế tiếp*.
+**Triệu chứng** — một lần DNS sập (`ENOTFOUND`) giết lần chạy ở step 6; một step bảo mật chạm hạn
+chót của host ở lượt 73 trong khi các bản sửa vẫn đang được ghi; một lần sập khác làm cạn ba lần thử
+lại của step *kế tiếp*.
 
-**Cách sửa** — flow harness retry lỗi transport và việc hết deadline với một ngân sách mới,
-resume từ bất kỳ bước nào, có thể bị giới hạn trong một khoảng, và luôn ghi report (kèm `fatal`,
-`resumedFrom`, `stoppedAfter`, `retriedSteps`). Cả hai bước từng bị giết sau đó đều hoàn tất:
-198 và 150 lời gọi tool, không có lần gate từ chối nào.
+**Cách sửa** — flow harness thử lại các lỗi truyền tải và các lần cạn hạn chót với một ngân sách mới,
+resume từ bất kỳ step nào, giới hạn được trong một khoảng, và luôn ghi báo cáo của nó (với `fatal`,
+`resumedFrom`, `stoppedAfter`, `retriedSteps`). Cả hai step từng bị giết sau đó đều hoàn thành: 198
+và 150 lần gọi tool, không lần nào bị cổng từ chối.
 
-## Những gì *không phải* là bug
+## Những gì *không* phải lỗi
 
 Ghi lại để không ai phải điều tra lại:
 
-- **Bị người dùng huỷ** — một bước kết thúc là `cancelled` với lý do được log là một tín hiệu
-  bên ngoài. Flow vẫn tiếp tục; bước đó được chạy lại. (Một lần sau đó là một tool-call
-  interrupt giết cả process group — một artifact của harness, đã sửa bằng cách khởi chạy run
+- **Người dùng huỷ** — một step kết thúc với trạng thái `cancelled` và lý do được ghi là tín hiệu
+  từ bên ngoài. Flow vẫn chạy tiếp; step đó được chạy lại. (Một lần khác là do một lần ngắt lời gọi
+  tool giết cả nhóm tiến trình — một lỗi của harness, đã sửa bằng cách khởi chạy lần chạy ở chế độ
   detached.)
-- **Guard dependency từ chối** — agent thử grep source thư viện; guard từ chối và giờ nói rõ
-  việc đọc nào *được* phép. Hoạt động đúng như thiết kế.
-- **Chặn no-progress** — cùng một lời gọi hai lần. Hoạt động đúng như thiết kế.
-- **Số token trôi giữa các lượt** — bộ ước lượng tự hiệu chỉnh theo usage của provider.
-  Fingerprint nội dung, không phải con số, cho bạn biết cái gì đã thay đổi.
+- **Bị dependency guard từ chối** — agent thử grep vào source của thư viện; guard từ chối và giờ nói rõ
+  lần đọc nào *được* phép. Đúng như thiết kế.
+- **Bị chặn vì không tiến triển** — cùng một lần gọi hai lần. Đúng như thiết kế.
+- **Số token dao động giữa các lượt** — bộ ước lượng tự hiệu chỉnh theo mức dùng thực tế của provider.
+  Thứ cho bạn biết cái gì đã thay đổi là dấu vân tay nội dung, không phải con số.
 
-## Một câu hỏi còn mở mà chúng tôi chọn không che lấp
+## Một câu hỏi còn mở mà chúng tôi chọn không lấp liếm
 
-Bước `s13-connect-api` của flow kỳ vọng agent tham khảo catalogue component của Galaxy UI. Bước
-này nối một trang có sẵn vào API: nó không cài component nào, và nó hoàn tất đúng cách bằng
-những component mà một bước trước đã cài. Kỳ vọng này có vẻ quá nghiêm ngặt cho bước đó — nhưng
-nới lỏng flow để một run trông xanh sẽ phá hỏng chính mục đích của việc đặt kỳ vọng. Nó vẫn
-được ghi lại ở đây cho tới khi tác giả của flow quyết định.
+Step `s13-connect-api` của flow kỳ vọng agent tham khảo catalogue component của Galaxy UI. Step này
+nối một trang có sẵn vào API: nó không cài component nào, và nó hoàn thành đúng nhờ những component mà
+một step trước đã cài. Kỳ vọng đó có vẻ quá chặt với step này — nhưng làm yếu flow đi để một lần chạy
+trông xanh thì sẽ phá hỏng chính mục đích của việc có kỳ vọng. Nó vẫn được ghi lại ở đây cho tới khi
+tác giả của flow quyết định.

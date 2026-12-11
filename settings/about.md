@@ -13,7 +13,7 @@ The last tab, and the plainest one: no controls, only identification.
 | Email | kevinbui210191@gmail.com |
 | License | MIT |
 | Website | https://galaxy-blackhole.vercel.app/ |
-| Contact | A Zalo QR code, embedded as a data URI so it needs no network | 
+| Contact | A Zalo QR code, embedded as a data URI so it needs no network |
 
 The footer reads **Powered by Galaxy Blackhole**.
 

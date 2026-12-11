@@ -1,79 +1,85 @@
 # Xử lý sự cố
 
-Mọi mục dưới đây đều đến từ run thật kèm bằng chứng. Nhật ký đầy đủ — kể cả những mục hoá ra
-**không phải** lỗi sản phẩm — nằm ở [nhật ký lỗi](/vi/reference/failure-journal).
+## Không tìm thấy harness
 
-## Run không bao giờ kết thúc và cứ dò port
+```sh
+blackhole harness status
+```
 
-**Hiện tượng** — transcript hiện `vite --port …`, `curl`, `lsof`, kiểm tra tiến trình lặp
-lại, và bước chạm hạn mà không kết luận được gì.
+Lệnh này in ra kết quả của chuỗi tìm kiếm cùng nguồn gốc của thứ nó tìm được. Nếu không tìm thấy gì:
 
-**Nguyên nhân** — agent cho rằng cách duy nhất chứng minh UI là có server đang chạy. Một
-checklist trong skill từng nói đúng như vậy ("App boots: `bun run dev` shows no startup
-errors"), và model làm theo chỉ dẫn trusted đó.
+```sh
+blackhole harness install
+```
 
-**Cách xử lý** — skill đi kèm nay nói ngược lại, và `run_command` trả advisory khi lệnh
-giống server. Hãy chứng minh dự án bằng `validate_project` (`build`, `test`, `lint`,
-`typecheck`); chỉ bật server khi tác vụ yêu cầu app đang chạy, và tắt trước khi validate lần
-cuối.
+Một cây cài đặt khoẻ mạnh có `apps/cli/lib/bin.js`. Bộ cài từ chối báo thành công khi thiếu file đó, nên
+một kết quả xanh nghĩa là engine thực sự đã có mặt.
 
-## `AI Coder reached maxTurns=N` hoặc `run deadline exceeded`
+## Key bị từ chối
 
-**Nguyên nhân** — ngân sách run, không phải tác vụ. Một bước có thể chạm trần khi các sửa đổi
-còn đang ghi (hoặc sau khi đã xong — gate đã thoả nhưng không còn lượt để nói ra).
+```sh
+blackhole doctor
+```
 
-**Cách xử lý** — nâng lên: `--max-turns 120 --run-minutes 45`. Runtime cũng cấp một lượt
-finalization không tool khi hết lượt, nên run đã đủ bằng chứng vẫn báo cáo được thay vì fail.
-
-## `Ollama transport failed [cause=ENOTFOUND]: fetch failed`
-
-**Nguyên nhân** — DNS hoặc kết nối tới provider, không phải workspace.
-
-**Cách xử lý** — flow tự retry lỗi transport (`--flow-step-retries`), và
-`--flow-from <step-id>` chạy tiếp từ chỗ dừng mà không lặp lại các bước đã xong. Với một run
-đơn lẻ, chỉ cần chạy lại: session, workspace và memory vẫn nguyên.
-
-## Gate từ chối hoàn thành: `WORKSPACE_EVIDENCE_STALE`, `WRITE_NOT_VALIDATED`
-
-**Nguyên nhân** — một file trong phạm vi đã validate bị đổi sau khi validate, hoặc một đường
-dẫn đã ghi không có validation nào sau đó bao phủ nó.
-
-**Cách xử lý** — chạy lại `validate_project` cho đúng project bạn vừa sửa. Những thứ **không**
-cần: ghi tài liệu (`.md`, `docs/`, LICENSE), và đường dẫn đã bị xoá (file nháp không thể
-validate khi nó không còn). Drift ngoài luồng — ai đó sửa file ngoài tầm nhìn của agent — vô
-hiệu hoá mọi validation, và đó là chủ ý.
-
-## `DEPENDENCY_GUARD`: không đọc được bên trong `node_modules`
-
-**Nguyên nhân** — agent thử đọc source thư viện (bằng file tool, hoặc bằng trình đọc shell mà
-advisory đã nêu tên).
-
-**Cách xử lý** — đọc đúng một `package.json`, `README.md` hoặc `*.d.ts` cụ thể trong package
-(được phép và rẻ), hoặc dùng MCP knowledge + skill đi kèm: `orbit-framework` cho Orbit,
-`galaxy-ui` cho Galaxy UI.
-
-## `Repeated tool call blocked by deterministic no-progress policy`
-
-**Nguyên nhân** — cùng một lời gọi, cùng tham số, hai lần, mà trạng thái không đổi; hoặc nội
-dung workspace quay lại hash cũ.
-
-**Cách xử lý** — đổi cách làm: đọc lại đúng vùng hiện tại của file, dùng toàn bộ nội dung hiện
-tại cho một lần write cả file, hoặc xem một nguồn khác. Episode no-progress thứ hai sẽ **pause**
-run và hỏi bạn hướng đi thay vì đốt hết ngân sách.
-
-## Secret xuất hiện trong log hoặc diff
-
-**Nguyên nhân** — khoá bị đặt trong workspace, nơi chính diff review của agent sẽ phơi ra, hoặc
-bị dán vào prompt.
-
-**Cách xử lý** — giữ khoá trong `~/.galaxy/config.json` (0600) hoặc secret manager. Log có che
-các dạng secret phổ biến trước khi ghi, nhưng che là lưới an toàn, không phải chính sách.
-
-## Khi bí, nhìn vào đâu
-
-| Nơi | Cho bạn biết |
+| Mã thoát | Bước tiếp theo |
 | --- | --- |
-| `blackhole logs 20` | Các dòng runtime mới nhất, kể cả lỗi tool kèm stack |
-| `<state-dir>/logs/cli-<ngày>.ndjson` | Toàn bộ trace: chuyển trạng thái run, retry model, lỗi MCP, quyết định gate |
-| `<state-dir>/runs/*/checkpoint.json` | Trạng thái run bền vững: bằng chứng, validation, hành động kế tiếp |
-| `flow-report.json` + `progress.log` | Với flow: bước nào fail, và nó đã làm gì trong những phút trước đó |
+| 1 | Không tìm thấy key — chạy `blackhole setup` |
+| 2 | Mạng bị chặn — kiểm tra proxy, firewall, DNS |
+| 3 | Key bị từ chối — xoay key mới, rồi chạy `blackhole setup --reset` |
+| 4 | Endpoint trả về một thứ không như mong đợi — kiểm tra `baseURL` |
+
+Biến môi trường thắng file. Một dòng `export GBH_GALAXY_API_KEY=…` cũ nằm trong profile shell sẽ che
+mất key bạn vừa xoay và tạo ra đúng triệu chứng này.
+
+## SessionAlreadyOwnedError
+
+Hai tiến trình đang cùng ghi một session. Tìm tiến trình thứ hai:
+
+```sh
+lsof -nP -iTCP:<port> -sTCP:LISTEN
+```
+
+Thủ phạm thường là những test server chạy sót lại dùng chung `~/.galaxy/blackhole`, nhất là những cái bị
+bỏ quên chạy hàng ngày trời.
+
+## Một session không chịu mở
+
+Nếu thông báo nêu tên một loại event và nói nó *unknown to this harness and not marked ignorable*, thì
+log đã được ghi bởi một bản build khai báo loại event mà bản build này không biết. Hãy cập nhật harness;
+đừng sửa tay vào log.
+
+Thông báo đó là một sự từ chối đoán bừa, không phải hỏng dữ liệu. Log vẫn nguyên vẹn.
+
+## GUI web trắng trơn
+
+`apps/web/dist` là một build artifact. Một bản checkout mã nguồn cần `pnpm run build:artifacts`, hoặc một
+dev server tự build lại các bundle client. Gói npm đã phát hành thì đã mang sẵn bản build.
+
+## Cổng đã bị dùng
+
+| Bề mặt | Mặc định |
+| --- | --- |
+| harness | 55905 |
+| `blackhole web` | 55906 |
+| desktop | 55907 |
+
+Truyền `--port`, hoặc đặt `GBH_WEB_PORT`.
+
+## Gạt công tắc plugin mà không có tác dụng
+
+Nếu GUI báo cần khởi động lại, thì profile đã thay đổi nhưng bản build này không có hot reload. Nếu
+không, hãy kiểm tra rằng bundle có khai báo manifest và có liệt kê nền tảng của bạn:
+
+```sh
+gbh --profile web --dump-config | grep -A3 <bundle-id>
+```
+
+## Một bản patch không có tác dụng
+
+`config` thay thế toàn bộ chứ không merge, và `insert` đi kèm `id` chỉ rơi được vào bên trong một dòng
+group. Hãy dump cây đã được ghép lại — không phải file bạn vừa sửa — để xem cái gì thực sự được áp
+dụng:
+
+```sh
+gbh --profile web --dump-config
+```

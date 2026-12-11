@@ -1,95 +1,140 @@
-# Lệnh và cờ
+# Lệnh blackhole
 
-## `blackhole chat`
+### `chat`
 
-TUI tương tác. Xem [tour giao diện dòng lệnh](/vi/guide/tui).
-
-## `blackhole run "task"`
-
-Một tác vụ, một kết quả cuối. Runtime đọc workspace, sửa, validate và review, rồi trả lời
-kèm bằng chứng nó đã tạo.
-
-```sh
-blackhole run "thêm endpoint GET /health và test cho nó"
-blackhole run "…" --json | jq '.state, .validation'
-blackhole run "…" --max-turns 80 --run-minutes 30
-blackhole run "…" --allow-tool workspace.write --allow-tool project.validate
-```
-
-`--json` in một object kết quả: `state`, `content`, `validation`, `writes`, `checkpoint`,
-`error`. Đây là giao diện dành cho script và CI.
-
-## `blackhole flow <file.json>`
-
-Chạy chuỗi prompt tuần tự trong một session và workspace, có log từng bước, kỳ vọng tool và
-report cuối. Xem [flow và kiểm chứng E2E](/vi/guide/flow-and-e2e).
-
-```sh
-blackhole flow flows/gymflow.json --workspace /tmp/e2e/ws --state-dir /tmp/e2e/state --flow-out /tmp/e2e/out
-blackhole flow flows/gymflow.json --flow-from s09-security --flow-until s10-api-key --run-minutes 90
-```
+Lệnh mặc định. Khởi chạy một host harness trên cổng loopback, trao đổi token, rồi điều khiển một
+giao diện terminal qua đó.
 
 | Cờ | Tác dụng |
 | --- | --- |
-| `--flow-out <dir>` | Nơi ghi `step-*.ndjson`, `progress.log` và `flow-report.json` |
-| `--flow-from <step-id>` | Bắt đầu ở bước này (các bước trước được ghi là skipped) |
-| `--flow-until <step-id>` | Dừng sau bước này |
-| `--flow-step-retries <n>` | Thử lại bước chết vì mạng hoặc hết hạn host (mặc định 1) |
-| `--flow-stop-on-error` | Dừng ngay ở bước fail hoặc thiếu kỳ vọng đầu tiên |
+| `--once "<text>"` | Chạy một lượt, in prompt, câu trả lời và log, rồi thoát |
+| `--continue` | Tiếp tục session mới nhất trong workspace này |
+| `--session <id>` | Tiếp tục một session cụ thể |
+| `--harness-profile <name>` | Profile harness sẽ boot (mặc định `blackhole`) |
+| `--approval full\|balanced` | `full` không bao giờ hỏi; `balanced` hỏi trước các tool rủi ro |
+| `--tools-mode native\|ptc\|both` | Cách model gọi tool |
+| `--thinking <level>` | `auto`, `off`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max` — mức nào có sẵn tuỳ model |
+| `--profile coding\|assistant\|research` | Các giả định vận hành của agent |
+| `--allow-tool <id>` | Cho phép một tool theo id chuẩn; lặp lại được |
+| `--research` | Bật tìm kiếm và tải trang web |
 
-## `blackhole web [options]`
+Không có `--once` thì cần một TTY.
 
-| Lệnh / cờ | Tác dụng |
+### `run "task"`
+
+Một tác vụ, một kết quả cuối. Cùng bộ cờ như `chat`, cộng thêm:
+
+| Cờ | Mặc định | Tác dụng |
+| --- | --- | --- |
+| `--json` | tắt | Ghi một kết quả duy nhất dạng máy đọc được |
+| `--max-turns <n>` | 48 | Số lượt model được phép trong một lần chạy, 1–10000 |
+| `--run-minutes <n>` | 15 | Hạn thời gian thực, 1–1440; giới hạn mọi lời gọi tool |
+
+### `flow <file.json>`
+
+Chạy một chuỗi prompt trong cùng một session, ghi log từng bước.
+
+| Cờ | Tác dụng |
 | --- | --- |
-| `blackhole web` | Mở GUI (mặc định port `3090`, tự mở trình duyệt) |
-| `blackhole web doctor [--json]` | Kiểm runtime harness, patch đi kèm và khoá Galaxy |
-| `blackhole web config` | In các đường dẫn đã resolve |
-| `--port <n>` `--host <h>` | Địa chỉ bind |
-| `--profile <name>` `--home <dir>` | Profile và home của harness (mặc định tách biệt) |
-| `--model <id>` `--preset <name>` | Model mặc định và agent preset (`ptc`) |
-| `--patch <file>` | Patch overlay thêm (lặp lại được) |
-| `--no-brand` `--no-open` `--dry-run` `--json` | Tắt brand, không mở trình duyệt, chỉ resolve, xuất JSON |
+| `--flow-from <step>` | Tiếp tục từ một bước, cùng session và workspace |
+| `--flow-until <step>` | Dừng sau một bước |
+| `--flow-step-retries <n>` | Số lần thử thêm cho một bước bị lỗi transport làm chết, 0–10, mặc định 1 |
+| `--flow-stop-on-error` | Dừng hẳn thay vì đi tiếp |
+| `--flow-out <dir>` | Nơi ghi output của từng bước |
 
-Chi tiết: [web GUI](/vi/web/).
+### `web`
 
-## `blackhole memory …`
+Mở GUI trình duyệt.
 
-| Lệnh | Tác dụng |
+| Cờ | Tác dụng |
 | --- | --- |
-| `memory search <query>` | Recall ghi chú đã confirmed (candidate chỉ khi `--include-candidates`) |
-| `memory list` | Liệt kê ghi chú, kể cả candidate |
-| `memory remember <key> <text>` | Lưu ghi chú **do người dùng xác nhận** |
-| `memory confirm <key>` | Nâng revision candidate hiện tại thành confirmed |
-| `memory history <key>` | Các revision và nguồn gốc |
-| `memory forget <key>` | Xoá mọi revision của một key |
-| `memory consolidate` | Dọn revision bị thay thế và vector mồ côi |
-| `memory import-quasar <path>` | Nhập database memory của Galaxy desktop (Quasar) |
+| `--port <p>` | Mặc định 55906; `GBH_WEB_PORT` cũng đặt được |
+| `--host <h>` | Địa chỉ bind |
+| `--no-open` | Không mở trình duyệt |
+| `--verbose` | Chi tiết khởi động nhiều hơn |
+| `--profile <name>` | Profile harness, mặc định `web` |
+| `--patch <file>` | Overlay bổ sung, lặp lại được |
+| `--fix` | Sửa profile trước khi boot |
+| `--dry-run` | In ra những gì sẽ xảy ra |
 
-Chi tiết: [memory](/vi/cli/memory).
+### `harness`
 
-## `blackhole skills …`
-
-| Lệnh | Tác dụng |
+| Lệnh con | Tác dụng |
 | --- | --- |
-| `skills`, `skills show <id>` | Liệt kê skill đã cài, hoặc xem một skill |
-| `skills search <query>` | Tìm trong index đã cấu hình |
-| `skills install <id>` [`--skill-version <range>`] | Cài từ marketplace |
-| `skills update` | Cập nhật lên bản mới nhất thoả range |
-| `skills remove <id>` | Gỡ |
+| `install` | Cài harness vào `~/.galaxy/harness/blackhole-harness`. Thứ tự: `--from`, rồi gói npm đã phát hành, rồi `git clone`, rồi archive của nhánh. Chỉ báo thành công khi entry của engine tồn tại |
+| `status` | In ra harness đang dùng, nguồn của nó, version, node/bun, và runtime có mặt hay không |
+| `remove` | Xoá `~/.galaxy/harness` sau khi xác nhận (`--yes` bỏ qua bước hỏi) |
 
-Chi tiết: [skills](/vi/cli/skills).
+Cờ của `install`: `--force`, `--dir <path>`, `--from <npm|zip-url|git-repo>`, `--no-deps`.
 
-## `blackhole mcp …`
+### `skills`
 
-| Lệnh | Tác dụng |
+| Lệnh con | Tác dụng |
 | --- | --- |
-| `mcp` | Kết nối server đã cấu hình và liệt kê tool |
-| `mcp login <server>` | OAuth qua trình duyệt cho server khai báo `"auth": "oauth"` |
-| `mcp logout <server>` | Quên token đã lưu |
+| `list` (mặc định) | Liệt kê các skill có sẵn |
+| `show <id>` | Xem chi tiết một skill |
+| `installed` | Liệt kê skill đã cài |
+| `search <query>` | Tìm trong một index đã cấu hình |
+| `install <id>` | Cài, tuỳ chọn `--skill-version <range>` |
+| `update` | Cập nhật các skill đã cài |
+| `remove <id>` | Gỡ một skill |
 
-Chi tiết: [MCP server](/vi/cli/mcp).
+Cờ cho index: `--skills-index`, `--skills-dir`, `--skills-public-key`.
 
-## `blackhole sessions` và `blackhole logs [n]`
+### `memory`
 
-`sessions` liệt kê session hội thoại kèm id (dùng với `--session`); `logs` in các dòng log
-runtime mới nhất — thứ đầu tiên nên lấy khi báo lỗi.
+| Lệnh con | Tác dụng |
+| --- | --- |
+| `list` | Các ghi chú, gồm cả candidate |
+| `search <query>` | Truy hồi các ghi chú đã xác nhận |
+| `remember <key> <text>` | Lưu một ghi chú do người dùng xác nhận |
+| `confirm <key>` | Thăng cấp candidate hiện tại |
+| `history <key>` | Các revision và nguồn gốc |
+| `forget <key>` | Xoá mọi revision của một key |
+| `consolidate` | Dọn các revision bị thay thế và các vector mồ côi |
+| `import-quasar <db>` | Nhập từ một kho khác |
+
+### `mcp`
+
+`mcp` kết nối các server đã cấu hình và liệt kê tool của chúng. `mcp login <server>` và
+`mcp logout <server>` quản lý token OAuth cho các server khai báo `auth: oauth` qua HTTP.
+
+### `sessions` / `logs [n]`
+
+`sessions` liệt kê session của workspace hiện tại. `logs` in ra *n* dòng log runtime gần nhất, mặc
+định 20, kẹp trong khoảng 1–200.
+
+### `setup`
+
+Hỏi API key và lưu nó dưới `GBH_GALAXY_API_KEY`. `--reset` thay key đang có; `--no-input` không hỏi
+và thoát với mã 3 khi không có key nào.
+
+### `config`
+
+| Lệnh con | Tác dụng |
+| --- | --- |
+| `doctor` (mặc định) | Kiểm tra tài liệu credential dùng chung |
+| `migrate` | Di trú tài liệu đó, kèm `--dry-run` và `--force` |
+| `path` | In ra đường dẫn đang dùng |
+
+### `doctor`, `migrate`, `update`
+
+`doctor` kiểm tra key và endpoint. `migrate` sao chép `sessions/`, `storages/` và `attachments/` từ
+một home cũ (`--from`, mặc định `~/.galaxy/gbh`) sang home của app. `update` cập nhật dependency
+harness, rồi cập nhật CLI từ npm.
+
+## Cờ toàn cục
+
+| Cờ | Tác dụng |
+| --- | --- |
+| `--workspace <dir>` | Làm việc trong một thư mục mà không cần cd |
+| `--state-dir <dir>` | Giữ state bên ngoài workspace; bắt buộc phải ở ngoài |
+| `--session <id>` | Nhắm tới một session cụ thể |
+| `--agent-config <json>` | Cấu hình agent viết trực tiếp |
+| `--embedding-model`, `--embedding-base-url` | Endpoint cho bộ nhớ ngữ nghĩa |
+| `--system-prompt-in-history` / `--no-...` | Buộc bật hoặc tắt việc đưa system prompt vào history |
+
+## Không phải lệnh của blackhole
+
+`blackhole plugin` không tồn tại — CLI báo đó là lệnh không xác định. Quản lý plugin dùng
+`gbh plugin --profile <name> …`, mô tả ở [Launcher gbh](/vi/cli/launcher).

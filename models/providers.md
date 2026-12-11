@@ -53,7 +53,7 @@ A route outside the catalogue must state its protocol and endpoint, and must lis
         api: openai-completions
         baseURL: https://gateway.acme.example/v1
         compat:
-          thinkingFormat: deepseek
+          thinkingFormat: openrouter
         models:
           - id: acme-think
             name: Acme Think

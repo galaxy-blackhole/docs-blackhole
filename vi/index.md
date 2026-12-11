@@ -3,51 +3,51 @@ layout: home
 
 hero:
   name: Galaxy Blackhole
-  text: AI coding kiểm chứng được
-  tagline: CLI và TUI, một runtime agent dùng chung, web GUI và một hành trình giao hàng — mọi khẳng định đều có bằng chứng sinh ra ngay trong workspace của bạn.
+  text: Harness agent tháo rời được
+  tagline: Giao diện terminal, GUI trình duyệt và app desktop trên cùng một runtime plugin — mọi năng lực đều thay thế được, mọi lượt đều là một session log đọc lại được.
   image:
     src: /logo.svg
     alt: Galaxy Blackhole
   actions:
     - theme: brand
-      text: Bắt đầu
-      link: /vi/guide/getting-started
+      text: Cài đặt
+      link: /vi/guide/install
     - theme: alt
-      text: Lệnh CLI
-      link: /vi/cli/
+      text: Kiến trúc
+      link: /vi/guide/architecture
     - theme: alt
-      text: Bản tiếng Anh
-      link: /
+      text: Tham chiếu lệnh
+      link: /vi/cli/commands
 
 features:
-  - title: Bằng chứng, không phải lời nói
-    details: Chỉ validate_project hoặc review diff mới sinh bằng chứng hoàn thành. Gate từ chối kết thúc nếu thiếu, và việc vô hiệu hoá được giới hạn theo đúng phạm vi đã kiểm.
-  - title: Chạy được qua sự cố
-    details: Flow ghi từng sự kiện ra đĩa, resume tại một bước, retry khi mạng đứt hoặc hết hạn, và luôn ghi report kể cả khi chết.
-  - title: Context rẻ
-    details: Trạng thái đổi-mỗi-lượt được đặt sau prefix ổn định nên mỗi lượt chỉ tính lại phần đuôi — đo được 40% → 61% cache hit.
-  - title: Bộ nhớ chờ bạn xác nhận
-    details: Agent đề xuất quy ước, bạn xác nhận, và khi recall thấy code lệch với điều đã nhớ thì nó báo lệch thay vì im lặng.
+  - title: Một model, không đếm token
+    details: Blackhole Auto đi kèm Galaxy Blackhole, không tính tiền theo token và không bị giới hạn bởi gói dịch vụ. Cùng harness đó có thể trỏ sang Claude, ChatGPT, Gemini hoặc gateway tự dựng khi bạn muốn model khác.
+  - title: Mọi thứ là plugin
+    details: Adapter model, registry tool, kho session và chính vòng lặp agent đều là plugin mount từ cấu hình. Đổi provider mà không đụng tới bộ tool model nhìn thấy.
+  - title: Log chính là sản phẩm
+    details: Mỗi session là một event log chỉ ghi thêm. Lịch sử được suy ra từ đó chứ không lưu song song, nên resume, fork, export và replay đều đọc cùng một nguồn sự thật.
+  - title: Bundle, không khoá cứng
+    details: Một bundle phát hành một lớp cấu hình kèm code nó mount. Chín bundle có sẵn trong bản cài, bật tắt từ GUI; bundle bên thứ ba cài từ chỉ mục do bạn chọn.
 ---
 
-## Có gì trong này
+## Có gì trong bộ sản phẩm
 
 <div class="gb-cards">
   <div class="gb-card">
-    <h3><a href="/vi/cli/">CLI &amp; TUI blackhole</a></h3>
-    <p>Một tác vụ, TUI tương tác, flow chạy tuần tự, skills, memory, MCP server và web GUI — <span class="gb-pill">2.0.0</span></p>
+    <h3><a href="/vi/guide/architecture">Harness</a></h3>
+    <p>Runtime Node dựng cây plugin từ một profile, chạy vòng lặp agent trên session log chỉ ghi thêm, và mở mọi thứ qua registry dịch vụ có kiểu.</p>
   </div>
   <div class="gb-card">
-    <h3><a href="/core/">Runtime ai-coder-core</a></h3>
-    <p>Engine cho mọi host: ports có kiểu, effect profile của tool, ngân sách context, checkpoint và completion gate tất định — <span class="gb-pill">0.3.0</span></p>
+    <h3><a href="/vi/cli/commands">CLI và TUI blackhole</a></h3>
+    <p>Một tác vụ, giao diện terminal tương tác, trình chạy flow tuần tự, skill, bộ nhớ, MCP server và web GUI.</p>
   </div>
   <div class="gb-card">
-    <h3><a href="/web/">Web GUI &amp; hành trình</a></h3>
-    <p>blackhole web mở harness đã patch với thương hiệu Galaxy; hành trình giao hàng chạy dev → CI → UAT → duyệt → prod từ một blueprint — <span class="gb-pill">alpha</span></p>
+    <h3><a href="/vi/models/blackhole-auto">Tầng model</a></h3>
+    <p>Blackhole Auto có sẵn, cộng thêm bất kỳ endpoint OpenAI, Anthropic hay Gemini nào bạn thêm — tất cả sau một registry provider.</p>
   </div>
   <div class="gb-card">
-    <h3><a href="/ecosystem/versions">Hệ sinh thái</a></h3>
-    <p>VS Code extension, retrieval core và bảng phiên bản mà tài liệu này được viết dựa trên</p>
+    <h3><a href="/vi/plugins/">Hệ thống plugin</a></h3>
+    <p>Bundle chính thức và thử nghiệm, bảng công tắc bật từng cái, và tab Khám phá cho chỉ mục bạn tự thêm.</p>
   </div>
 </div>
 
@@ -55,17 +55,16 @@ features:
 
 ```sh
 npm i -g @galaxy-stack/blackhole-cli
-blackhole chat                        # TUI tương tác
-blackhole run "thêm endpoint /health" # một tác vụ, một kết quả cuối
-blackhole flow flows/gymflow.json     # chuỗi prompt có kiểm chứng
+blackhole chat                        # giao diện terminal tương tác
+blackhole run "thêm endpoint health"  # một tác vụ, một kết quả
+blackhole web                         # GUI trình duyệt
 ```
 
-Runtime cần Node 22.13+ và chỉ hỗ trợ ESM. Bạn cần một model provider (Ollama hoặc
-endpoint tương thích OpenAI) — xem [cài đặt và cấu hình](/vi/guide/getting-started).
+App desktop chạy cùng harness trong một vỏ native; tải ở
+[trang release](https://github.com/galaxy-blackhole/blackhole-desktop/releases).
 
-## Tài liệu này được kiểm chứng thế nào
+## Đọc tiếp ở đâu
 
-[Flow 25 prompt](/guide/flow-and-e2e) là cổng release: một bản chỉ được coi là đã kiểm
-khi mọi bước hoàn tất trên đúng package đã phát hành. Các lỗi đã tạo nên bản release
-hiện tại — kèm bằng chứng và nguyên nhân gốc — nằm ở
-[nhật ký lỗi](/reference/failure-journal).
+- [Cài đặt](/vi/guide/install) — cả gói npm lẫn bản desktop.
+- [Kiến trúc](/vi/guide/architecture) — profile, bundle, capability seam và session log.
+- [Cài đặt giao diện](/vi/settings/general) — từng dòng trong popup Cài đặt, giải thích một lượt.

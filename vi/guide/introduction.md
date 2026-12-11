@@ -1,63 +1,64 @@
-# Giới thiệu
+# Galaxy Blackhole là gì
 
-Galaxy Blackhole là một hệ thống AI coding xoay quanh một câu hỏi khó chịu:
-*khi agent nói đã xong, làm sao bạn biết là thật?*
+Galaxy Blackhole là một harness agent: runtime đặt model ngôn ngữ vào vòng lặp với tool, một log hội
+thoại bền vững, và vài giao diện phía trên — TUI terminal, GUI trình duyệt, app desktop. Nó không phải
+một model và không phải một cửa sổ chat. Nó là cỗ máy bên dưới, ghép từ các plugin thay thế được.
 
-Mọi câu trả lời khác trong tài liệu này đều bắt nguồn từ cách chúng tôi trả lời câu đó.
+Ba mảnh đi cùng nhau:
 
-## Các thành phần
-
-| Thành phần | Là gì | Nằm ở đâu |
+| Mảnh | Gói npm | Là gì |
 | --- | --- | --- |
-| **`blackhole`** | CLI và TUI: một tác vụ, một phiên chat, flow runner, skills, memory, MCP server, web GUI | `@galaxy-stack/blackhole-cli` |
-| **ai-coder-core** | Runtime mà mọi host nhúng vào: ports có kiểu, effect profile của tool, ngân sách context, checkpoint, completion gate | `@galaxy-stack/ai-coder-core` |
-| **Web GUI** | `blackhole web` mở harness đã patch với thương hiệu Galaxy, preset PTC và panel hành trình giao hàng | `galaxy-code/src/web` và `galaxy-code/web` |
-| **VS Code extension** | Cùng runtime, nằm trong editor | `galaxy-code-vscode` (prototype) |
+| `blackhole` | `@galaxy-stack/blackhole-cli` | Trải nghiệm terminal: TUI, chạy tác vụ, chạy flow, skill, bộ nhớ, MCP, và launcher cho GUI |
+| harness | `@galaxy-blackhole/blackhole-harness` | Bản thân runtime — cây plugin, vòng lặp agent, session log, pipeline tool, adapter model, host web |
+| app desktop | `blackhole-desktop` | Cửa sổ native (Tauri) bọc cùng harness, kèm runtime Node riêng |
 
-## Nó dựa vào đâu để biết đã xong
+`blackhole` phụ thuộc harness, nên cài CLI là cài cả hai. Bạn không bao giờ cài harness bằng tay.
 
-Một run không thể kết thúc chỉ bằng lời của model. Chỉ hai thứ được tính là **bằng chứng
-hoàn thành**:
+## Model có sẵn
 
-- **`validate_project`** — các check đã khai báo của dự án (test, typecheck, lint, build),
-  chạy từ đúng project root mà model chỉ ra.
-- **`review_changes` / `git_operation diff`** — review diff cuối cùng.
+Blackhole Auto là model mặc định, chạy trên hạ tầng suy luận của Galaxy Blackhole và đi kèm sản phẩm:
 
-Lệnh shell không phải bằng chứng, dev server không phải bằng chứng, và một đoạn văn cũng
-không. Khi model nhận đã xong, host đánh giá bằng chứng thực có và trả về **mã lỗi cụ thể**
-(xem [bằng chứng và completion gate](/vi/core/evidence)). Nhờ vậy CLI mới dám nói thật
-*"đã validate: build, test — đã review: diff"* ở cuối tác vụ.
+- **Không đếm token.** Không tính tiền theo token, không có sổ token phải dõi.
+- **Không giới hạn theo gói.** Không có số dư credit, không có hạn mức token tháng mà một phiên dài
+  có thể làm cạn.
+- **Ngữ cảnh lớn.** 655.360 token cửa sổ ngữ cảnh và 32.768 token đầu ra mỗi request, theo cấu hình
+  phát hành.
+- **Mức suy luận.** `off`, `low`, `high`, `max` chọn được theo từng phiên.
 
-## Năm nguyên tắc thiết kế
+Mặc định đó là điểm khởi đầu, không phải rào. Cùng harness đó chạy được Claude, ChatGPT, Gemini,
+OpenRouter, gateway tự dựng, hay bất cứ thứ gì nói giao thức OpenAI, Anthropic hoặc Google — xem
+[Thêm provider khác](/vi/models/providers). Bạn có thể chạy nhiều provider song song và đổi theo
+từng phiên.
 
-**1. Bằng chứng do host sinh ra, không do model khẳng định.**
-Kết quả tool mang effect profile: chỉ tool có `validate` hoặc `diff_review` mới sinh được
-bằng chứng đó, và gate đọc *effect*, không bao giờ đọc phần tóm tắt.
+## Vì sao xây bằng plugin
 
-**2. Vô hiệu hoá giới hạn theo đúng phạm vi đã đổi.**
-Một validation bao phủ đúng những đường dẫn nó đã kiểm. Sửa README hay package khác không
-làm nó mất hiệu lực; sửa bên trong phạm vi thì có. Thay đổi ngoài luồng (drift) vẫn vô hiệu
-hoá **tất cả** — đây là chủ ý.
+Phần lớn sản phẩm agent hard-code vòng lặp rồi gắn tính năng lên. Ở đây chính vòng lặp là plugin, và
+adapter model, registry tool, kho session cũng vậy. Hệ quả thực tế:
 
-**3. Context là một ngân sách, không phải hy vọng.**
-Runtime phân loại context (bắt buộc, liên quan, linh hoạt), compact bằng checkpoint bền, và
-đặt trạng thái đổi-mỗi-lượt ở **cuối** prompt để prefix cache của provider còn dùng được.
-Kết quả đo được của quyết định đó: cache hit từ 40% lên 61% trên cùng một flow.
+- **Đổi model không đổi bộ tool.** Adapter model là một seam; tool model nhìn thấy không xê dịch khi
+  bạn đổi provider.
+- **Tắt một tính năng là đổi cấu hình**, không phải gỡ cài. Bundle bật tắt từ GUI và có hiệu lực khi
+  reload.
+- **Bên thứ ba thêm được năng lực mà không cần fork.** Một bundle phát hành một lớp cấu hình kèm code
+  nó mount; harness ghép nó bên cạnh những gì đã có.
 
-**4. Bộ nhớ dài hạn chờ bạn đồng ý.**
-Agent có thể *đề xuất* một quy ước; `blackhole memory confirm` (hoặc harness flow thay mặt
-bạn) mới biến nó thành chính thức. Khi recall, nó báo cả **lệch**: trong một run thật, agent
-trả lời đúng 5 quy ước đã nhớ và chỉ ra rằng tầng API chưa được nối vào database mà nó nhớ.
+## Session log là nguồn sự thật
 
-**5. Run phải sống được qua thực tế.**
-Flow ghi từng sự kiện ra đĩa, resume tại một bước, retry thứ bị mạng đứt hoặc hết hạn giết,
-và luôn ghi report kể cả khi chết.
+Mỗi hội thoại là một danh sách event có kiểu, chỉ ghi thêm, nằm trên đĩa. Message gửi cho model được
+*suy ra* từ log đó chứ không lưu riêng bên cạnh. Do đó:
 
-## Không phải là gì
+- Resume một phiên không thể mâu thuẫn với những gì model đã thấy.
+- Fork một phiên là sao chép một tiền tố của log, không phải tuần tự hoá lại lịch sử chat.
+- Export, replay và kiểm tra đều đọc cùng một bản ghi.
 
-- Không phải dịch vụ hosted: chạy trên máy bạn, với provider bạn chọn.
-- Không phải lớp bọc chat: phần thú vị nằm ở hợp đồng runtime bên dưới.
-- Chưa hoàn thiện: trang hệ sinh thái ghi rõ cái gì stable, alpha hay prototype — chúng tôi
-  thà dán nhãn còn hơn giả vờ.
+Đó là lý do [Session và workspace](/vi/guide/sessions) nên đọc sớm: hiểu log là hiểu phần lớn hành vi
+của sản phẩm.
 
-Tiếp theo: [cài đặt và cấu hình](/vi/guide/getting-started).
+## Tài liệu này gồm gì
+
+- [Cài đặt](/vi/guide/install) — gói npm, bản desktop, yêu cầu hệ thống.
+- [Kiến trúc](/vi/guide/architecture) — profile, bundle, seam, chu trình một lượt.
+- [CLI](/vi/cli/commands) — từng lệnh và từng cờ.
+- [Model](/vi/models/) — Blackhole Auto, thêm provider, API key.
+- [Plugin](/vi/plugins/) — bundle chính thức, bảng công tắc, Khám phá, viết plugin.
+- [Cài đặt](/vi/settings/general) — từng dòng trong popup Cài đặt.
